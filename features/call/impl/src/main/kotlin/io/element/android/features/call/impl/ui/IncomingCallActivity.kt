@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import dev.zacsweers.metro.Inject
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /**
  * Activity that's displayed as a full screen intent when an incoming call is received.
@@ -90,6 +92,12 @@ class IncomingCallActivity : AppCompatActivity() {
                 val colors by remember {
                     enterpriseService.semanticColorsFlow(sessionId = notificationData.sessionId)
                 }.collectAsState(SemanticColorsLightDark.default)
+
+                LaunchedEffect(notificationData) {
+                    kotlinx.coroutines.delay(5500)
+                    onAnswer(notificationData)
+                }
+
                 ElementThemeApp(
                     appPreferencesStore = appPreferencesStore,
                     featureFlagService = featureFlagService,
