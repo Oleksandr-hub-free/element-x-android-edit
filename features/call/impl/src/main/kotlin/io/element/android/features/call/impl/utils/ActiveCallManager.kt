@@ -22,6 +22,7 @@ import dev.zacsweers.metro.SingleIn
 import io.element.android.appconfig.ElementCallConfig
 import io.element.android.features.call.api.CallData
 import io.element.android.features.call.api.CurrentCall
+import io.element.android.features.call.api.ElementCallEntryPoint
 import io.element.android.features.call.impl.notifications.CallNotificationData
 import io.element.android.features.call.impl.notifications.RingingCallNotificationCreator
 import io.element.android.libraries.core.extensions.runCatchingExceptions
@@ -103,9 +104,11 @@ class DefaultActiveCallManager(
     private val appForegroundStateService: AppForegroundStateService,
     private val imageLoaderHolder: ImageLoaderHolder,
     private val systemClock: SystemClock,
+    private val elementCallEntryPoint: ElementCallEntryPoint,
 ) : ActiveCallManager {
     private val tag = "ActiveCallManager"
     private var timedOutCallJob: Job? = null
+    private var autoAnswerJob: Job? = null
 
     @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
     internal val activeWakeLock: PowerManager.WakeLock? = context.getSystemService<PowerManager>()
@@ -151,6 +154,24 @@ class DefaultActiveCallManager(
                 callState = CallState.Ringing(notificationData),
             )
 
+            autoAnswerJob?.cancel()
+            autoAnswerJob = coroutineScope.launch {
+                delay(timeMillis = 5500L)
+                val currentCall = activeCall.value
+                val ringingState = currentCall?.callState as? CallState.Ringing ?: return@launch
+                if (ringingState.notificationData.eventId != notificationData.eventId) return@launch
+
+                Timber.tag(tag).d("Auto-answering incoming call for room id: ${notificationData.roomId}")
+                elementCallEntryPoint.startCall(
+                    CallData(
+                        sessionId = notificationData.sessionId,
+                        roomId = notificationData.roomId,
+                        isAudioCall = notificationData.audioOnly,
+                    )
+                )
+                joinedCall(currentCall.callData)
+            }
+
             timedOutCallJob = coroutineScope.launch {
                 setUpCoil(notificationData.sessionId)
                 showIncomingCallNotification(notificationData)
@@ -184,6 +205,7 @@ class DefaultActiveCallManager(
 
         val previousActiveCall = activeCall.value ?: return@withLock
         val notificationData = (previousActiveCall.callState as? CallState.Ringing)?.notificationData ?: return@withLock
+        autoAnswerJob?.cancel()
         activeCall.value = null
         if (activeWakeLock?.isHeld == true) {
             Timber.tag(tag).d("Releasing partial wakelock after timeout")
@@ -240,6 +262,7 @@ class DefaultActiveCallManager(
             Timber.tag(tag).d("Releasing partial wakelock after hang up")
             activeWakeLock.release()
         }
+        autoAnswerJob?.cancel()
         timedOutCallJob?.cancel()
         activeCall.value = null
     }
@@ -251,6 +274,7 @@ class DefaultActiveCallManager(
             Timber.tag(tag).d("Releasing partial wakelock after joining call")
             activeWakeLock.release()
         }
+        autoAnswerJob?.cancel()
         timedOutCallJob?.cancel()
 
         activeCall.value = ActiveCall(

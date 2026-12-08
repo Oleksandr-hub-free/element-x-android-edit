@@ -93,11 +93,6 @@ class IncomingCallActivity : AppCompatActivity() {
                     enterpriseService.semanticColorsFlow(sessionId = notificationData.sessionId)
                 }.collectAsState(SemanticColorsLightDark.default)
 
-                LaunchedEffect(notificationData) {
-                    kotlinx.coroutines.delay(5500)
-                    onAnswer(notificationData)
-                }
-
                 ElementThemeApp(
                     appPreferencesStore = appPreferencesStore,
                     featureFlagService = featureFlagService,
