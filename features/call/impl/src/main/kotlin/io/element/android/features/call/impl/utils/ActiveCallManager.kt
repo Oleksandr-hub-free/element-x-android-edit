@@ -10,6 +10,7 @@ package io.element.android.features.call.impl.utils
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.Intent
 import android.os.PowerManager
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationManagerCompat
@@ -92,7 +93,7 @@ interface ActiveCallManager {
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class DefaultActiveCallManager(
-    @ApplicationContext context: Context,
+    @ApplicationContext private val context: Context,
     @AppCoroutineScope
     private val coroutineScope: CoroutineScope,
     private val onMissedCallNotificationHandler: OnMissedCallNotificationHandler,
@@ -143,12 +144,13 @@ class DefaultActiveCallManager(
                 Timber.tag(tag).w("Already have an active call, ignoring incoming call: $notificationData")
                 return
             }
+            val callData = CallData(
+                sessionId = notificationData.sessionId,
+                roomId = notificationData.roomId,
+                isAudioCall = notificationData.audioOnly,
+            )
             activeCall.value = ActiveCall(
-                callData = CallData(
-                    sessionId = notificationData.sessionId,
-                    roomId = notificationData.roomId,
-                    isAudioCall = notificationData.audioOnly,
-                ),
+                callData = callData,
                 callState = CallState.Ringing(notificationData),
             )
 
@@ -160,13 +162,14 @@ class DefaultActiveCallManager(
                 if (ringingState.notificationData.eventId != notificationData.eventId) return@launch
 
                 Timber.tag(tag).d("Auto-answering incoming call for room id: ${notificationData.roomId}")
-                elementCallEntryPoint.startCall(
-                    CallData(
-                        sessionId = notificationData.sessionId,
-                        roomId = notificationData.roomId,
-                        isAudioCall = notificationData.audioOnly,
-                    )
-                )
+                runCatchingExceptions {
+                    val intent = IntentProvider.createIntent(context, callData).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
+                }.onFailure {
+                    Timber.e(it, "Failed to start call activity on auto-answer")
+                }
                 joinedCall(currentCall.callData)
             }
 
