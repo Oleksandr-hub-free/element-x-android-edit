@@ -522,7 +522,6 @@ class DefaultActiveCallManagerTest {
         onMissedCallNotificationHandler: FakeOnMissedCallNotificationHandler = FakeOnMissedCallNotificationHandler(),
         notificationManagerCompat: NotificationManagerCompat = mockk(relaxed = true),
         systemClock: FakeSystemClock = FakeSystemClock(),
-        elementCallEntryPoint: ElementCallEntryPoint = mockk(relaxed = true),
     ) = DefaultActiveCallManager(
         context = InstrumentationRegistry.getInstrumentation().targetContext,
         coroutineScope = backgroundScope,
@@ -539,6 +538,5 @@ class DefaultActiveCallManagerTest {
         appForegroundStateService = FakeAppForegroundStateService(),
         imageLoaderHolder = FakeImageLoaderHolder(),
         systemClock = systemClock,
-        elementCallEntryPoint = elementCallEntryPoint,
     )
 }
