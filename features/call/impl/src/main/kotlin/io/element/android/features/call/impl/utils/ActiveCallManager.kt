@@ -164,12 +164,17 @@ class DefaultActiveCallManager(
                 Timber.tag(tag).d("Auto-answering incoming call for room id: ${notificationData.roomId}")
                 runCatchingExceptions {
                     val intent = IntentProvider.createIntent(context, callData).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        )
                     }
                     context.startActivity(intent)
                 }.onFailure {
                     Timber.e(it, "Failed to start call activity on auto-answer")
                 }
+            
+                delay(timeMillis = 300L)
                 joinedCall(currentCall.callData)
             }
 
