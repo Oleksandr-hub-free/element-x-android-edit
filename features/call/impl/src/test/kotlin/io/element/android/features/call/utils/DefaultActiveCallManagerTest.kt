@@ -499,8 +499,8 @@ class DefaultActiveCallManagerTest {
             expirationTimestamp = expirationTimestamp,
         )
 
-        // suppose it took 45s to be notified
-        clock.epochMillisResult = eventTimestamp + 45_000
+        // suppose it took 70s to be notified
+        clock.epochMillisResult = eventTimestamp + 70_000
         manager.registerIncomingCall(callNotificationData)
 
         assertThat(manager.activeCall.value).isNull()

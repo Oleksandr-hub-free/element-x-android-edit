@@ -30,7 +30,7 @@ fun aCallNotificationData(
     avatarUrl: String? = AN_AVATAR_URL,
     notificationChannelId: String = "channel_id",
     timestamp: Long = 0L,
-    expirationTimestamp: Long = 30_000L,
+    expirationTimestamp: Long = 60_000L,
     textContent: String? = null,
     audioOnly: Boolean = false,
 ): CallNotificationData = CallNotificationData(
