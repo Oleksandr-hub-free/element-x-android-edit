@@ -54,7 +54,6 @@ fun LoggedInView(
         is AsyncData.Loading,
         is AsyncData.Success,
         is AsyncData.Failure -> Unit
-        }
     }
 
     // Set the force migration dialog here so it's always displayed over every screen
